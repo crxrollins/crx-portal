@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 
-export default function ProjectModal({ t, project, userId, onSave, onClose }) {
+const STATUSES = ['ongoing', 'paused', 'completed']
+
+export default function ProjectModal({ t, project, userId, defaultStatus, onSave, onClose }) {
   const [name, setName] = useState(project?.name || '')
   const [url, setUrl] = useState(project?.url || '')
   const [details, setDetails] = useState(project?.details || '')
   const [logoUrl, setLogoUrl] = useState(project?.logo_url || '')
+  const [status, setStatus] = useState(project?.status || defaultStatus || 'ongoing')
   const [uploading, setUploading] = useState(false)
   const [err, setErr] = useState('')
 
@@ -25,7 +28,7 @@ export default function ProjectModal({ t, project, userId, onSave, onClose }) {
     e.preventDefault()
     let finalUrl = url.trim()
     if (!/^https?:\/\//i.test(finalUrl)) finalUrl = 'https://' + finalUrl
-    onSave({ name: name.trim(), url: finalUrl, details, logo_url: logoUrl || null })
+    onSave({ name: name.trim(), url: finalUrl, details, logo_url: logoUrl || null, status })
   }
 
   return (
@@ -41,6 +44,18 @@ export default function ProjectModal({ t, project, userId, onSave, onClose }) {
           <label>{t.projectUrl}</label>
           <input className="input" required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" />
         </div>
+
+        <div className="field">
+          <label>{t.status}</label>
+          <div className="status-pick">
+            {STATUSES.map((s) => (
+              <button type="button" key={s} className={`status-opt ${s} ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>
+                <i className="dot" /> {t[s]}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="field">
           <label>{t.projectLogo}</label>
           <input className="input" type="file" accept="image/*" onChange={(e) => uploadLogo(e.target.files[0])} />
