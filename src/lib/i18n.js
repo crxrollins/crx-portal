@@ -44,6 +44,11 @@ export const translations = {
     paused: 'Paused',
     completed: 'Completed',
     emptyStatus: 'Nothing here yet. Add a project or change a project status.',
+    heroTag: 'Every link, every mission. One place to command them all.',
+    statTotal: 'Total projects',
+    statOngoing: 'Ongoing',
+    statCompleted: 'Completed',
+    heroKicker: 'Sakura Zone',
   },
   bn: {
     appName: 'CRX Portal',
@@ -90,5 +95,10 @@ export const translations = {
     paused: 'পজড',
     completed: 'সম্পন্ন',
     emptyStatus: 'এখানে এখনো কিছু নেই। প্রজেক্ট যোগ করুন বা কোনো প্রজেক্টের অবস্থা বদলান।',
+    heroTag: 'প্রতিটা লিঙ্ক, প্রতিটা মিশন। সবকিছু এক জায়গায়।',
+    statTotal: 'মোট প্রজেক্ট',
+    statOngoing: 'চলমান',
+    statCompleted: 'সম্পন্ন',
+    heroKicker: 'সাকুরা জোন',
   },
 }
