@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import ProjectCard from './ProjectCard.jsx'
+import CategoryCard from './CategoryCard.jsx'
+import CategoryPage from './CategoryPage.jsx'
 import ProjectModal from './ProjectModal.jsx'
 import CategoryModal from './CategoryModal.jsx'
 
@@ -16,7 +17,7 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
   const userId = session.user.id
   const [categories, setCategories] = useState([])
   const [projects, setProjects] = useState([])
-  const [active, setActive] = useState(null)
+  const [openId, setOpenId] = useState(null)
   const [modal, setModal] = useState(null)
   const [catModal, setCatModal] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -31,20 +32,36 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
     if (p.error) setError(p.error.message)
     setCategories(c.data || [])
     setProjects(p.data || [])
-    setActive((cur) => (c.data?.some((x) => x.id === cur) ? cur : c.data?.[0]?.id || null))
     setLoading(false)
   }
 
   useEffect(() => { load() }, [])
 
+  useEffect(() => {
+    const onPop = () => setOpenId(window.history.state?.cat || null)
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
+
+  const openCategory = (id) => {
+    window.history.pushState({ cat: id }, '')
+    setOpenId(id)
+    window.scrollTo(0, 0)
+  }
+  const goBack = () => {
+    if (window.history.state?.cat) window.history.back()
+    else setOpenId(null)
+  }
+
   const catLabel = (c) => (lang === 'bn' && DEFAULT_NAMES_BN[c.name]) || c.name
-  const countOf = (id) => projects.filter((p) => p.category_id === id).length
+  const projectsOf = (id) => projects.filter((p) => p.category_id === id)
+  const ongoingOf = (id) => projectsOf(id).filter((p) => (p.status || 'ongoing') === 'ongoing').length
 
   const saveProject = async (values) => {
     setError('')
     const res = modal.project
       ? await supabase.from('projects').update(values).eq('id', modal.project.id)
-      : await supabase.from('projects').insert({ ...values, user_id: userId, category_id: active, position: countOf(active) })
+      : await supabase.from('projects').insert({ ...values, user_id: userId, category_id: openId, position: projectsOf(openId).length })
     if (res.error) { setError(res.error.message); return }
     setModal(null)
     load()
@@ -73,11 +90,11 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
     const { error: e } = await supabase.from('categories').delete().eq('id', c.id)
     if (e) setError(e.message)
     setCatModal(null)
+    setOpenId(null)
     load()
   }
 
-  const activeCat = categories.find((c) => c.id === active)
-  const shown = projects.filter((p) => p.category_id === active)
+  const openCat = categories.find((c) => c.id === openId)
 
   return (
     <div className="app">
@@ -89,55 +106,65 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
         </div>
       </div>
 
-      <div className="hero">
-        <h1>CRX PORTAL</h1>
-        <p>{t.tagline}</p>
-      </div>
-
       {error && (
         <div className="error-bar" onClick={() => setError('')}>
           {error} <span style={{ opacity: 0.7 }}>({t.close})</span>
         </div>
       )}
 
-      <div className="section-title">{t.categories}</div>
-      <div className="tabs">
-        {categories.map((c) => (
-          <button key={c.id} className={`tab ${active === c.id ? 'active' : ''}`} onClick={() => setActive(c.id)}>
-            {catLabel(c)} <span className="badge">{countOf(c.id)}</span>
-          </button>
-        ))}
-        <button className="tab add" onClick={() => setCatModal({})}>+ {t.addCategory}</button>
-      </div>
-
       {loading ? (
         <p className="empty">{t.loading}</p>
-      ) : !activeCat ? (
-        <p className="empty">{t.noCategory}</p>
+      ) : openCat ? (
+        <CategoryPage
+          t={t}
+          name={catLabel(openCat)}
+          icon={openCat.icon}
+          projects={projectsOf(openCat.id)}
+          onBack={goBack}
+          onEditCategory={() => setCatModal({ category: openCat })}
+          onAddProject={(status) => setModal({ status })}
+          onEditProject={(pr) => setModal({ project: pr })}
+          onDeleteProject={deleteProject}
+        />
       ) : (
         <>
-          <div className="section-head">
-            <div className="section-title" style={{ margin: 0 }}>{catLabel(activeCat)}</div>
-            <div className="section-buttons">
-              <button className="btn small" onClick={() => setCatModal({ category: activeCat })}>{t.editCategory}</button>
-              <button className="btn primary small" onClick={() => setModal({})}>+ {t.addProject}</button>
-            </div>
+          <div className="hero">
+            <h1>CRX PORTAL</h1>
+            <p>{t.tagline}</p>
           </div>
 
-          {shown.length === 0 ? (
-            <p className="empty">{t.empty}</p>
-          ) : (
-            <div className="row-list">
-              {shown.map((p, i) => (
-                <ProjectCard key={p.id} project={p} t={t} index={i} onEdit={(pr) => setModal({ project: pr })} onDelete={deleteProject} />
-              ))}
-            </div>
-          )}
+          <div className="section-title">{t.chooseCategory}</div>
+
+          <div className="cat-grid">
+            {categories.map((c, i) => (
+              <CategoryCard
+                key={c.id}
+                index={i}
+                name={catLabel(c)}
+                icon={c.icon}
+                count={projectsOf(c.id).length}
+                ongoing={`${ongoingOf(c.id)} ${t.ongoing}`}
+                label={t.projectsCount}
+                onOpen={() => openCategory(c.id)}
+              />
+            ))}
+            <button className="cat-card add-card" onClick={() => setCatModal({})}>
+              <div className="cat-icon">+</div>
+              <div className="cat-name">{t.addCategory}</div>
+            </button>
+          </div>
         </>
       )}
 
       {modal && (
-        <ProjectModal t={t} userId={userId} project={modal.project} onSave={saveProject} onClose={() => setModal(null)} />
+        <ProjectModal
+          t={t}
+          userId={userId}
+          project={modal.project}
+          defaultStatus={modal.status}
+          onSave={saveProject}
+          onClose={() => setModal(null)}
+        />
       )}
       {catModal && (
         <CategoryModal t={t} category={catModal.category} onSave={saveCategory} onDelete={deleteCategory} onClose={() => setCatModal(null)} />
