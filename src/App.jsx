@@ -28,12 +28,9 @@ export default function App() {
 
   return (
     <>
-      <div className="bg-wash" />
-      <div className="bg-petals">
-        {Array.from({ length: 10 }).map((_, i) => (
-          <span key={i} className="petal soft" style={{ left: `${i * 10 + 3}%`, animationDelay: `${i * 1.7}s`, animationDuration: `${12 + (i % 4) * 3}s` }} />
-        ))}
-      </div>
+      <div className="glow g1" />
+      <div className="glow g2" />
+      <div className="grid-bg" />
       {!ready ? (
         <div className="auth-wrap"><p>{t.loading}</p></div>
       ) : session ? (
