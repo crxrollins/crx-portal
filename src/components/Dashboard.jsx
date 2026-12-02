@@ -53,6 +53,10 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
     if (window.history.state?.cat) window.history.back()
     else setOpenId(null)
   }
+  const goHome = () => {
+    setOpenId(null)
+    window.scrollTo(0, 0)
+  }
 
   const catLabel = (c) => (lang === 'bn' && DEFAULT_NAMES_BN[c.name]) || c.name
   const projectsOf = (id) => projects.filter((p) => p.category_id === id)
@@ -97,68 +101,94 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
   }
 
   const openCat = categories.find((c) => c.id === openId)
+  const email = session.user.email || ''
 
   return (
-    <div className="app">
-      <div className="topbar">
-        <div className="brand">CRX <span>PORTAL</span></div>
-        <div className="top-actions">
-          <button className="btn small" onClick={toggleLang}>{lang === 'en' ? 'বাংলা' : 'English'}</button>
-          <button className="btn small" onClick={() => supabase.auth.signOut()}>{t.logout}</button>
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="side-logo" onClick={goHome}>
+          <span className="logo-mark">C</span>
+          <span className="logo-text">CRX <b>PORTAL</b></span>
         </div>
-      </div>
 
-      {error && (
-        <div className="error-bar" onClick={() => setError('')}>
-          {error} <span style={{ opacity: 0.7 }}>({t.close})</span>
-        </div>
-      )}
-
-      {loading ? (
-        <p className="empty">{t.loading}</p>
-      ) : openCat ? (
-        <CategoryPage
-          t={t}
-          name={catLabel(openCat)}
-          icon={openCat.icon}
-          projects={projectsOf(openCat.id)}
-          onBack={goBack}
-          onEditCategory={() => setCatModal({ category: openCat })}
-          onAddProject={(status) => setModal({ status })}
-          onEditProject={(pr) => setModal({ project: pr })}
-          onDeleteProject={deleteProject}
-        />
-      ) : (
-        <>
-          <Hero
-            t={t}
-            total={projects.length}
-            ongoing={projects.filter((p) => statusOf(p) === 'ongoing').length}
-            completed={projects.filter((p) => statusOf(p) === 'completed').length}
-          />
-
-          <div className="section-title">{t.chooseCategory}</div>
-
-          <div className="cat-grid">
-            {categories.map((c, i) => (
-              <CategoryCard
-                key={c.id}
-                index={i}
-                name={catLabel(c)}
-                icon={c.icon}
-                count={projectsOf(c.id).length}
-                ongoing={`${ongoingOf(c.id)} ${t.ongoing}`}
-                label={t.projectsCount}
-                onOpen={() => openCategory(c.id)}
-              />
-            ))}
-            <button className="cat-card add-card" onClick={() => setCatModal({})}>
-              <div className="cat-icon">+</div>
-              <div className="cat-name">{t.addCategory}</div>
+        <nav className="side-nav">
+          <button className={`side-item ${!openCat ? 'active' : ''}`} onClick={goHome}>
+            <span className="side-ico">◈</span> {t.navDashboard}
+          </button>
+          <div className="side-label">{t.categories}</div>
+          {categories.map((c) => (
+            <button key={c.id} className={`side-item ${openId === c.id ? 'active' : ''}`} onClick={() => openCategory(c.id)}>
+              <span className="side-ico">›</span> {catLabel(c)}
+              <span className="side-count">{projectsOf(c.id).length}</span>
             </button>
+          ))}
+          <button className="side-item add" onClick={() => setCatModal({})}>
+            <span className="side-ico">+</span> {t.addCategory}
+          </button>
+        </nav>
+
+        <div className="side-bottom">
+          <div className="side-user">{email}</div>
+          <div className="side-actions">
+            <button className="btn small" onClick={toggleLang}>{lang === 'en' ? 'বাংলা' : 'English'}</button>
+            <button className="btn small" onClick={() => supabase.auth.signOut()}>{t.logout}</button>
           </div>
-        </>
-      )}
+        </div>
+      </aside>
+
+      <main className="main">
+        {error && (
+          <div className="error-bar" onClick={() => setError('')}>
+            {error} <span style={{ opacity: 0.7 }}>({t.close})</span>
+          </div>
+        )}
+
+        {loading ? (
+          <p className="empty">{t.loading}</p>
+        ) : openCat ? (
+          <CategoryPage
+            t={t}
+            name={catLabel(openCat)}
+            icon={openCat.icon}
+            projects={projectsOf(openCat.id)}
+            onBack={goBack}
+            onEditCategory={() => setCatModal({ category: openCat })}
+            onAddProject={(status) => setModal({ status })}
+            onEditProject={(pr) => setModal({ project: pr })}
+            onDeleteProject={deleteProject}
+          />
+        ) : (
+          <>
+            <Hero
+              t={t}
+              total={projects.length}
+              ongoing={projects.filter((p) => statusOf(p) === 'ongoing').length}
+              completed={projects.filter((p) => statusOf(p) === 'completed').length}
+            />
+
+            <div className="section-title">{t.chooseCategory}</div>
+
+            <div className="cat-grid">
+              {categories.map((c, i) => (
+                <CategoryCard
+                  key={c.id}
+                  index={i}
+                  name={catLabel(c)}
+                  icon={c.icon}
+                  count={projectsOf(c.id).length}
+                  ongoing={`${ongoingOf(c.id)} ${t.ongoing}`}
+                  label={t.projectsCount}
+                  onOpen={() => openCategory(c.id)}
+                />
+              ))}
+              <button className="cat-card add-card" onClick={() => setCatModal({})}>
+                <div className="cat-icon">+</div>
+                <div className="cat-name">{t.addCategory}</div>
+              </button>
+            </div>
+          </>
+        )}
+      </main>
 
       {modal && (
         <ProjectModal
