@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import Hero from './Hero.jsx'
 import CategoryCard from './CategoryCard.jsx'
 import CategoryPage from './CategoryPage.jsx'
 import ProjectModal from './ProjectModal.jsx'
@@ -55,7 +56,8 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
 
   const catLabel = (c) => (lang === 'bn' && DEFAULT_NAMES_BN[c.name]) || c.name
   const projectsOf = (id) => projects.filter((p) => p.category_id === id)
-  const ongoingOf = (id) => projectsOf(id).filter((p) => (p.status || 'ongoing') === 'ongoing').length
+  const statusOf = (p) => p.status || 'ongoing'
+  const ongoingOf = (id) => projectsOf(id).filter((p) => statusOf(p) === 'ongoing').length
 
   const saveProject = async (values) => {
     setError('')
@@ -99,7 +101,7 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
   return (
     <div className="app">
       <div className="topbar">
-        <div className="brand">CRX PORTAL</div>
+        <div className="brand">CRX <span>PORTAL</span></div>
         <div className="top-actions">
           <button className="btn small" onClick={toggleLang}>{lang === 'en' ? 'বাংলা' : 'English'}</button>
           <button className="btn small" onClick={() => supabase.auth.signOut()}>{t.logout}</button>
@@ -128,10 +130,12 @@ export default function Dashboard({ session, t, lang, toggleLang }) {
         />
       ) : (
         <>
-          <div className="hero">
-            <h1>CRX PORTAL</h1>
-            <p>{t.tagline}</p>
-          </div>
+          <Hero
+            t={t}
+            total={projects.length}
+            ongoing={projects.filter((p) => statusOf(p) === 'ongoing').length}
+            completed={projects.filter((p) => statusOf(p) === 'completed').length}
+          />
 
           <div className="section-title">{t.chooseCategory}</div>
 
