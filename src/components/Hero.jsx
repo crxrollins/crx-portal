@@ -97,4 +97,4 @@ export default function Hero({ t, total, ongoing, completed }) {
       </div>
     </section>
   )
-}v
+}
