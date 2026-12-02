@@ -28,10 +28,12 @@ export default function App() {
 
   return (
     <>
-      <div className="orb o1" />
-      <div className="orb o2" />
-      <div className="orb o3" />
-      <div className="stars" />
+      <div className="bg-wash" />
+      <div className="bg-petals">
+        {Array.from({ length: 10 }).map((_, i) => (
+          <span key={i} className="petal soft" style={{ left: `${i * 10 + 3}%`, animationDelay: `${i * 1.7}s`, animationDuration: `${12 + (i % 4) * 3}s` }} />
+        ))}
+      </div>
       {!ready ? (
         <div className="auth-wrap"><p>{t.loading}</p></div>
       ) : session ? (
